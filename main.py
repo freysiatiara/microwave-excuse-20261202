@@ -32,6 +32,12 @@ def resolve_output_path():
 
 
 def main():
+    # Validation guard: the entry must be exactly one non-empty line,
+    # within the 280-character limit, before anything is written.
+    if not LINE or "\n" in LINE or "\r" in LINE:
+        raise ValueError("entry must be a single non-empty line")
+    if len(LINE) > 280:
+        raise ValueError("entry exceeds 280 characters")
     path = resolve_output_path()
     parent = os.path.dirname(path)
     if parent:
@@ -39,6 +45,10 @@ def main():
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(LINE + "\n")
     os.chmod(path, 0o644)
+    # Read-back check: the written file must byte-match the entry line.
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        if handle.read() != LINE + "\n":
+            raise ValueError("written output does not match the entry line")
 
 
 if __name__ == "__main__":
